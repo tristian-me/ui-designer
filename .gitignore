@@ -1,0 +1,41 @@
+# macOS metadata
+.DS_Store
+.AppleDouble
+._*
+
+# Xcode user data and local build output
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+DerivedData/
+build/
+*.xcarchive
+*.xcresult
+*.dSYM
+*.dSYM.zip
+
+# Swift Package Manager build output and user settings
+.build/
+.swiftpm/xcode/xcuserdata/
+.swiftpm/configuration/mirrors.json
+
+# Python generator caches and virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local configuration and code-signing credentials
+.env
+.env.*
+!.env.example
+!.env.sample
+*.p12
+*.p8
+*.pem
+*.key
+*.pfx
+*.mobileprovision
+*.provisionprofile
