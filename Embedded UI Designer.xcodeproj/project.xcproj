@@ -30,6 +30,22 @@
         "compile-sources",
         "frameworks",
         "resources",
+        {
+          "kind": "script",
+          "name": "Build LVGL Preview Renderer",
+          "input-paths": [
+            "$(SRCROOT)/Embedded UI Designer/Services/LVGLRenderer/BuildRenderer.sh",
+            "$(SRCROOT)/Embedded UI Designer/Services/LVGLRenderer/Renderer.m",
+            "$(SRCROOT)/Embedded UI Designer/Services/LVGLRenderer/LVGLConfig.h",
+            "$(SRCROOT)/Embedded UI Designer/Services/LVGLRenderer/Renderer.entitlements",
+            "$(SRCROOT)/Embedded UI Designer/Services/LVGLRenderer/lvgl-9.4.0-source.tar.gz",
+          ],
+          "output-paths": [
+            "$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/LVGLPreviewRenderer",
+          ],
+          "shell": "/bin/sh",
+          "script": "/bin/sh \"$SCRIPT_INPUT_FILE_0\"",
+        },
       ],
       "build-settings": {
         "CODE_SIGN_ENTITLEMENTS": "Embedded UI Designer.entitlements",
@@ -38,6 +54,14 @@
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_PREVIEWS": "YES",
         "ENABLE_USER_SELECTED_FILES": "readwrite",
+        "EXCLUDED_SOURCE_FILE_NAMES": [
+          "BuildRenderer.sh",
+          "LVGLConfig.h",
+          "LVGLRenderer.md",
+          "Renderer.entitlements",
+          "Renderer.m",
+          "lvgl-9.4.0-source.tar.gz",
+        ],
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]": "YES",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]": "YES",

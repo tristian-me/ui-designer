@@ -10,12 +10,12 @@ struct CanvasFooter: View {
                 .monospacedDigit()
             Spacer(minLength: 0)
             Slider(value: $zoom, in: 0.25...3, step: 0.05) {
-                Text("Canvas Zoom")
+                Text("Zoom")
             }
             .labelsHidden()
             .frame(minWidth: 44, idealWidth: 96, maxWidth: 112)
             .accessibilityValue(zoom.formatted(.percent.precision(.fractionLength(0))))
-            .help("Canvas zoom: \(zoom.formatted(.percent.precision(.fractionLength(0))))")
+            .help("Zoom: \(zoom.formatted(.percent.precision(.fractionLength(0))))")
 
             HStack(spacing: 4) {
                 ForEach(1...3, id: \.self) { factor in

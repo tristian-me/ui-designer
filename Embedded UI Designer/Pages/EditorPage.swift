@@ -2,13 +2,18 @@ import AppKit
 import SwiftUI
 
 struct EditorPage: View {
+    private enum ScreenView {
+        case canvas
+        case livePreview
+    }
+
     @ObservedObject var workspace: Workspace
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.dismissWindow) private var dismissWindow
     @State private var inspectorVisible = true
     @State private var canvasOptions = CanvasOptions()
     @State private var canvasZoom = 1.0
-    @State private var sidebarMode: EditorSidebar.Mode = .widgets
+    @State private var screenView: ScreenView = .canvas
+    @State private var sidebarMode: EditorSidebar.Mode = .screens
     @State private var storyBoardFocus: UUID?
     @State private var storyBoardZoom = 1.0
 
@@ -21,13 +26,23 @@ struct EditorPage: View {
                         workspace.placeOnStoryBoard(id)
                         storyBoardFocus = id
                     }
-                    .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
+                    .navigationSplitViewColumnWidth(min: 170, ideal: 205, max: 230)
                 } detail: {
                     if sidebarMode == .storyBoard {
                         StoryBoardCanvas(project: project, workspace: workspace,
                                          focus: $storyBoardFocus, zoom: $storyBoardZoom)
+                    } else if let screen = workspace.screen {
+                        HSplitView {
+                            WidgetSidebar(screen: screen, workspace: workspace)
+                                .frame(minWidth: 185, idealWidth: 215, maxWidth: 230)
+                            screenDetail(project, screen: screen)
+                                .frame(minWidth: 240, maxWidth: .infinity, maxHeight: .infinity)
+                                .layoutPriority(1)
+                        }
+                        .navigationSubtitle(screen.name)
                     } else {
-                        editorCanvas(project)
+                        ContentUnavailableView("No Screen Selected", systemImage: "display",
+                                               description: Text("Choose a screen from the sidebar."))
                     }
                 }
                 .navigationTitle(project.name)
@@ -67,20 +82,17 @@ struct EditorPage: View {
         .workspaceError(workspace)
     }
 
-    private func editorCanvas(_ project: DesignProject) -> some View {
+    private func screenDetail(_ project: DesignProject, screen: DesignScreen) -> some View {
         VStack(spacing: 0) {
-            ScreenTabs(project: project, workspace: workspace)
-            Divider()
-            if let screen = workspace.screen {
+            switch screenView {
+            case .canvas:
                 ScreenCanvas(display: project.display, screen: screen, style: project.style ?? ProjectStyle(),
                              options: canvasOptions, zoom: canvasZoom, workspace: workspace)
-                Divider()
-                CanvasFooter(display: project.display, zoom: $canvasZoom)
-            } else {
-                ContentUnavailableView("No Screen Open", systemImage: "display",
-                                       description: Text("Choose a screen from the sidebar."))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .livePreview:
+                LivePreviewPage(workspace: workspace, zoom: canvasZoom)
             }
+            Divider()
+            CanvasFooter(display: project.display, zoom: $canvasZoom)
         }
         .inspector(isPresented: $inspectorVisible) {
             WidgetInspector(workspace: workspace)
@@ -101,18 +113,21 @@ struct EditorPage: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .navigation) {
-            Button {
-                workspace.closeProject()
-                openWindow(id: "launcher")
-                dismissWindow(id: "editor")
-            } label: {
-                Label("Projects", systemImage: "folder")
+        if sidebarMode != .storyBoard, workspace.screen != nil {
+            WidgetLayoutToolbar(workspace: workspace, showsLayerOrder: screenView == .canvas)
+            if screenView == .canvas {
+                CanvasToolbar(options: $canvasOptions)
             }
-        }
-        if sidebarMode != .storyBoard {
-            WidgetLayoutToolbar(workspace: workspace)
-            CanvasToolbar(options: $canvasOptions)
+            ToolbarItem(placement: .primaryAction) {
+                Picker("Screen View", selection: $screenView) {
+                    Text("Canvas").tag(ScreenView.canvas)
+                    Text("Live Preview").tag(ScreenView.livePreview)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .help("Switch between the editor canvas and the live LVGL preview")
+            }
         }
         ToolbarItemGroup(placement: .primaryAction) {
             Button(action: workspace.save) { Label("Save", systemImage: "square.and.arrow.down") }

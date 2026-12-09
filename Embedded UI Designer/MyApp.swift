@@ -4,6 +4,8 @@ import SwiftUI
 struct EmbeddedUIDesignerApp: App {
     @NSApplicationDelegateAdaptor(EditMenuDelegate.self) private var editMenuDelegate
     @StateObject private var workspace = Workspace()
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some Scene {
         Window("Embedded UI Designer", id: "launcher") {
@@ -37,6 +39,13 @@ struct EmbeddedUIDesignerApp: App {
                     .disabled(workspace.selectedWidget == nil)
             }
             CommandGroup(after: .newItem) {
+                Button("Close Project") {
+                    workspace.closeProject()
+                    openWindow(id: "launcher")
+                    dismissWindow(id: "editor")
+                }
+                .disabled(workspace.project == nil)
+                Divider()
                 Button("Project Style…") { workspace.showsProjectStyle = true }
                     .disabled(workspace.project == nil)
                 Button("Style Manager…") { workspace.showsStyleManager = true }
@@ -53,5 +62,12 @@ struct EmbeddedUIDesignerApp: App {
                     .disabled(workspace.project == nil)
             }
         }
+        Window("Live LVGL Preview", id: "preview") {
+            LivePreviewPage(workspace: workspace)
+                .frame(minWidth: 300, minHeight: 220)
+        }
+        .defaultSize(width: 520, height: 420)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
     }
 }

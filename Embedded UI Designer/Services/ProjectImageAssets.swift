@@ -35,11 +35,7 @@ enum ProjectImageAssets {
         }
     }
 
-    static func preview(named filename: String, beside project: URL) -> NSImage? {
-        return data(named: filename, beside: project).flatMap(NSImage.init(data:))
-    }
-
-    private static func data(named filename: String, beside project: URL) -> Data? {
+    static func data(named filename: String, beside project: URL) -> Data? {
         guard !filename.isEmpty, filename == URL(fileURLWithPath: filename).lastPathComponent else {
             return nil
         }

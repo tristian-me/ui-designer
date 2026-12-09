@@ -2,13 +2,16 @@ import SwiftUI
 
 struct WidgetLayoutToolbar: ToolbarContent {
     @ObservedObject var workspace: Workspace
+    let showsLayerOrder: Bool
 
     var body: some ToolbarContent {
-        group("Layer Order") {
-            layerButton("Bring Forward", icon: "arrow.up", move: .forward)
-            layerButton("Send Backward", icon: "arrow.down", move: .backward)
-            layerButton("Send to Back", icon: "arrow.down.to.line", move: .back)
-            layerButton("Bring to Front", icon: "arrow.up.to.line", move: .front)
+        if showsLayerOrder {
+            group("Layer Order") {
+                layerButton("Bring Forward", icon: "arrow.up", move: .forward)
+                layerButton("Send Backward", icon: "arrow.down", move: .backward)
+                layerButton("Send to Back", icon: "arrow.down.to.line", move: .back)
+                layerButton("Bring to Front", icon: "arrow.up.to.line", move: .front)
+            }
         }
         group("Screen Alignment") {
             alignmentButton("Center on Screen", icon: "scope", axes: [.horizontal, .vertical])

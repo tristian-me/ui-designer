@@ -257,21 +257,9 @@ private struct StoryBoardCard: View {
         let displaySize = CGSize(width: display.width, height: display.height)
         let card = StoryBoardPlacement.cardSize
         let scale = min((card.width - 24) / displaySize.width, (card.height - 54) / displaySize.height) * zoom
-        let shape = display.shape == .circular ? AnyShape(Circle()) : AnyShape(Rectangle())
 
-        return ZStack(alignment: .topLeading) {
-            Color(rgb: display.depth.previewRGB(style.background(for: screen)))
-
-            ForEach(screen.widgets) { widget in
-                CanvasWidget(widget: widget, display: display, style: style, scale: scale,
-                             options: CanvasOptions(), siblings: screen.widgets, parentSize: displaySize,
-                             parentOrigin: .zero, canvasSize: displaySize, isEditable: false,
+        return ScreenPreview(screen: screen, display: display, style: style, scale: scale,
                              imagePreviews: imagePreviews, workspace: workspace)
-            }
-        }
-        .frame(width: displaySize.width * scale, height: displaySize.height * scale)
-        .clipShape(shape)
-        .overlay { shape.stroke(.quaternary) }
         .transformAnchorPreference(key: StoryBoardBounds.self, value: .bounds) { anchors, anchor in
             anchors[.screen(screen.id)] = anchor
         }

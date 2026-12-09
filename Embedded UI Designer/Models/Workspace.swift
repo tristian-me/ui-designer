@@ -13,7 +13,6 @@ final class Workspace: ObservableObject {
     @Published private(set) var project: DesignProject?
     @Published private(set) var recentProjects: [RecentProjectRow] = []
     @Published private(set) var activeScreenID: UUID?
-    @Published private(set) var openScreenIDs: [UUID] = []
     @Published var selectedWidgetID: UUID? {
         didSet {
             if selectedWidgetID != oldValue {
@@ -109,7 +108,6 @@ final class Workspace: ObservableObject {
         history = ProjectEditHistory()
         currentEntry = entry
         project = entry.project
-        openScreenIDs = []
         remember(entry, replacing: previous)
 
         if entry.location == nil {
@@ -206,49 +204,18 @@ final class Workspace: ObservableObject {
         history = ProjectEditHistory()
         project = nil
         currentEntry = nil
-        openScreenIDs = []
         selectScreen(nil)
         loadRecentProjects()
     }
 
     func selectScreen(_ id: UUID?) {
-        if let id {
-            guard project?.screens.contains(where: { $0.id == id }) == true else {
-                return
-            }
-
-            if !openScreenIDs.contains(id) {
-                openScreenIDs.append(id)
-            }
+        if let id, project?.screens.contains(where: { $0.id == id }) != true {
+            return
         }
 
         history.endTextEdit()
         activeScreenID = id
         selectedWidgetID = nil
-    }
-
-    func closeScreenTab(_ id: UUID) {
-        guard let index = openScreenIDs.firstIndex(of: id) else {
-            return
-        }
-
-        openScreenIDs.remove(at: index)
-
-        if activeScreenID == id {
-            let nextIndex = min(index, openScreenIDs.count - 1)
-            selectScreen(nextIndex >= 0 ? openScreenIDs[nextIndex] : nil)
-        }
-    }
-
-    func moveScreenTab(_ id: UUID, to targetID: UUID) {
-        guard id != targetID,
-              let source = openScreenIDs.firstIndex(of: id),
-              let target = openScreenIDs.firstIndex(of: targetID) else {
-            return
-        }
-
-        openScreenIDs.move(fromOffsets: IndexSet(integer: source),
-                           toOffset: source < target ? target + 1 : target)
     }
 
     func placeOnStoryBoard(_ id: UUID) {
@@ -340,20 +307,35 @@ final class Workspace: ObservableObject {
         changeScreen { $0.backgroundColor = rgb.map { $0 & 0xffffff } }
     }
 
-    func renameScreen(_ name: String) {
-        changeScreen { $0.name = name }
-    }
+    func renameScreen(_ id: UUID, name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
 
-    func removeScreen() {
-        guard let project, project.screens.count > 1, let id = activeScreenID else {
+        guard !name.isEmpty else {
             return
         }
 
         change { project in
-            project.screens.removeAll { $0.id == id }
+            if let index = project.screens.firstIndex(where: { $0.id == id }) {
+                project.screens[index].name = name
+            }
+        }
+    }
+
+    func removeScreen(_ id: UUID) {
+        guard let project, project.screens.count > 1,
+              let index = project.screens.firstIndex(where: { $0.id == id }) else {
+            return
+        }
+
+        let nextScreen = project.screens[index + 1 < project.screens.count ? index + 1 : index - 1]
+        change { project in
+            project.screens.remove(at: index)
             project.removeStoryBoardPlacement(id)
         }
-        closeScreenTab(id)
+
+        if activeScreenID == id {
+            selectScreen(nextScreen.id)
+        }
     }
 
     func addWidget(_ kind: WidgetKind) {
@@ -645,15 +627,19 @@ final class Workspace: ObservableObject {
     }
 
     func imagePreview(named filename: String) -> NSImage? {
+        return imageData(named: filename).flatMap(NSImage.init(data:))
+    }
+
+    func imageData(named filename: String) -> Data? {
         guard let entry = currentEntry else {
             return nil
         }
 
         if let location = entry.location {
-            return try? location.access { ProjectImageAssets.preview(named: filename, beside: $0) }.0
+            return try? location.access { ProjectImageAssets.data(named: filename, beside: $0) }.0
         }
 
-        return ProjectImageAssets.preview(named: filename, beside: entry.url)
+        return ProjectImageAssets.data(named: filename, beside: entry.url)
     }
 
     func setWidgetProperty(_ value: String, for key: String, on widgetID: UUID, isText: Bool) {
@@ -764,9 +750,7 @@ final class Workspace: ObservableObject {
     private func restore(_ snapshot: ProjectEditHistory.Snapshot) {
         let screen = snapshot.project.screens.first { $0.id == snapshot.screenID }
         let selection = screen?.widgets.lazy.flatMap(\.descendants).first { $0.id == snapshot.widgetID }
-        let screenIDs = Set(snapshot.project.screens.map(\.id))
 
-        openScreenIDs.removeAll { !screenIDs.contains($0) }
         commit(snapshot.project)
         selectScreen(screen?.id)
         selectedWidgetID = selection?.id
