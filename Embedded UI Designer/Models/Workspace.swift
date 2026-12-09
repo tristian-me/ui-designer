@@ -49,7 +49,7 @@ final class Workspace: ObservableObject {
         }
     }
 
-    func create(_ project: DesignProject, in folder: URL, filename: String) throws {
+    func create(_ project: DesignProject, in folder: URL, filename: String, firmware: ESPIDFProjectOptions) throws {
         guard let filename = ProjectFiles.yamlFilename(filename) else {
             throw CocoaError(.fileWriteInvalidFileName)
         }
@@ -63,7 +63,7 @@ final class Workspace: ObservableObject {
         }
 
         let location = try ProjectLocation(folder: folder, filename: filename)
-        let url = try files.create(project, in: folder, filename: filename)
+        let url = try files.create(project, in: folder, filename: filename, firmware: firmware)
         activate(RecentProject(project: project, url: url, location: location))
     }
 

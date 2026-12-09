@@ -96,8 +96,8 @@ struct LauncherPage: View {
             }
         }
         .sheet(isPresented: $creating) {
-            NewProjectPage { project, folder, filename in
-                try workspace.create(project, in: folder, filename: filename)
+            NewProjectPage { project, folder, filename, firmware in
+                try workspace.create(project, in: folder, filename: filename, firmware: firmware)
                 creating = false
                 showEditorIfOpen()
             }

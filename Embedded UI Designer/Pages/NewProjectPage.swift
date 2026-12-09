@@ -2,11 +2,12 @@ import AppKit
 import SwiftUI
 
 struct NewProjectPage: View {
-    let create: (DesignProject, URL, String) throws -> Void
+    let create: (DesignProject, URL, String, ESPIDFProjectOptions) throws -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var filename = "main.yaml"
     @State private var display = DisplaySettings()
+    @State private var firmware = ESPIDFProjectOptions()
     @State private var folder: URL?
     @State private var creationError: String?
     @FocusState private var nameFocused: Bool
@@ -39,6 +40,11 @@ struct NewProjectPage: View {
 
                 Picker("Color Depth", selection: $display.depth) {
                     ForEach(ColorDepth.allCases) { Text($0.title).tag($0) }
+                }
+                Section("ESP-IDF Hardware") {
+                    Toggle("Touch Screen", isOn: $firmware.touchScreen)
+                    NumberField("Number of Buttons", value: $firmware.buttonCount,
+                                range: ESPIDFProjectOptions.buttonRange)
                 }
                 LabeledContent("Project Folder") {
                     VStack(alignment: .trailing, spacing: 4) {
@@ -104,9 +110,9 @@ struct NewProjectPage: View {
         let projectName = cleanName.isEmpty ? (filename as NSString).deletingPathExtension : cleanName
 
         do {
-            try create(DesignProject(name: projectName, display: settings), folder, filename)
+            try create(DesignProject(name: projectName, display: settings), folder, filename, firmware)
         } catch let error as CocoaError where error.code == .fileWriteFileExists {
-            creationError = "A YAML project with this filename already exists in the selected folder. Choose a different name or folder."
+            creationError = "The selected folder already contains a file or directory needed for this project. Choose another folder or resolve the conflicting name."
         } catch {
             creationError = error.localizedDescription
         }

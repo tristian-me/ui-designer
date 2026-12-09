@@ -45,6 +45,7 @@ struct ProjectFiles {
     }
 
     func create(_ project: DesignProject, in folder: URL, filename: String,
+                firmware: ESPIDFProjectOptions,
                 generator: URL? = Bundle.main.url(forResource: "generate_lvgl", withExtension: "py")) throws -> URL {
         guard let filename = Self.yamlFilename(filename) else {
             throw CocoaError(.fileWriteInvalidFileName)
@@ -53,12 +54,34 @@ struct ProjectFiles {
         let url = folder.appending(path: filename)
         let script = folder.appending(path: "generate_lvgl.py")
 
-        try write(project, to: url, options: .withoutOverwriting)
+        let manager = FileManager.default
+        let scaffold = try ESPIDFProject.files(filename: filename, display: project.display, options: firmware)
+        var created: [URL] = []
 
         do {
+            try write(project, to: url, options: .withoutOverwriting)
+            created.append(url)
+
+            let main = folder.appending(path: "main", directoryHint: .isDirectory)
+            try manager.createDirectory(at: main, withIntermediateDirectories: false)
+            created.append(main)
+
+            for (path, contents) in scaffold {
+                let target = folder.appending(path: path)
+                try Data(contents.utf8).write(to: target, options: .withoutOverwriting)
+                created.append(target)
+            }
+
             try installGenerator(from: generator, to: script)
         } catch {
-            try? FileManager.default.removeItem(at: url)
+            for target in created.reversed() {
+                if target.hasDirectoryPath {
+                    // Only remove the directory if it is still empty.
+                    _ = rmdir(target.path)
+                } else {
+                    try? manager.removeItem(at: target)
+                }
+            }
 
             throw error
         }
